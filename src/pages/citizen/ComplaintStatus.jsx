@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
-import { getUserComplaints } from "../../services/geminiService";
+import { db } from "../../services/firebase";
+import {
+  collection,
+  query,
+  where,
+  orderBy,
+  onSnapshot
+} from "firebase/firestore";
 import "./ComplaintStatus.css";
 
 const ComplaintStatus = () => {
@@ -9,24 +16,35 @@ const ComplaintStatus = () => {
   const { user } = useAuth();
 
   useEffect(() => {
-    const fetchComplaints = async () => {
-      if (!user) {
-        setLoading(false);
-        return;
-      }
-      
-      try {
-        const userComplaints = await getUserComplaints(user.uid);
-        console.log("📋 Found complaints:", userComplaints);
-        setComplaints(userComplaints);
-      } catch (error) {
-        console.error("Failed to fetch complaints:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
+    if (!user) {
+      setLoading(false);
+      return;
+    }
 
-    fetchComplaints();
+    const q = query(
+      collection(db, "complaints"),
+      where("userId", "==", user.uid),
+      orderBy("createdAt", "desc")
+    );
+
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const data = snapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+          createdAt: doc.data().createdAt?.toDate()
+        }));
+        setComplaints(data);
+        setLoading(false);
+      },
+      (error) => {
+        console.error("Realtime fetch error:", error);
+        setLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
   }, [user]);
 
   const getStatusColor = (status) => {
@@ -34,15 +52,6 @@ const ComplaintStatus = () => {
       case "pending": return "#f59e0b";
       case "in_progress": return "#3b82f6";
       case "resolved": return "#059669";
-      default: return "#6b7280";
-    }
-  };
-
-  const getPriorityColor = (priority) => {
-    switch (priority) {
-      case "HIGH": return "#dc2626";
-      case "MEDIUM": return "#d97706";
-      case "LOW": return "#16a34a";
       default: return "#6b7280";
     }
   };
@@ -70,57 +79,49 @@ const ComplaintStatus = () => {
       {complaints.length === 0 ? (
         <div className="no-complaints">
           <p>No complaints submitted yet.</p>
-          <button onClick={() => window.location.href = '/citizen/raise-complaint'}>
+          <button onClick={() => window.location.href = "/citizen/raise-complaint"}>
             Submit Your First Complaint
           </button>
         </div>
       ) : (
         <div className="complaints-grid">
-          {complaints.map(complaint => (
+          {complaints.map((complaint) => (
             <div key={complaint.id} className="complaint-card">
               <div className="complaint-header">
                 <h3>{complaint.category}</h3>
-                <div className="status-badges">
-                  <span 
-                    className="status-badge"
-                    style={{ backgroundColor: getStatusColor(complaint.status) }}
-                  >
-                    {complaint.status.replace('_', ' ').toUpperCase()}
-                  </span>
-                </div>
+                <span
+                  className="status-badge"
+                  style={{ backgroundColor: getStatusColor(complaint.status) }}
+                >
+                  {complaint.status.toUpperCase()}
+                </span>
               </div>
 
               <div className="complaint-content">
                 <p className="description">{complaint.description}</p>
-                
+
                 {complaint.location && (
                   <p className="location">
-                    <strong>📍 Location:</strong> 
-                    <a 
+                    <strong>📍 Location:</strong>{" "}
+                    <a
                       href={`https://www.google.com/maps?q=${complaint.location.lat},${complaint.location.lng}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      style={{ color: '#3b82f6', textDecoration: 'underline', marginLeft: '5px' }}
                     >
-                      {complaint.location.lat.toFixed(4)}, {complaint.location.lng.toFixed(4)}
+                      {complaint.location.lat.toFixed(4)},{" "}
+                      {complaint.location.lng.toFixed(4)}
                     </a>
                   </p>
                 )}
               </div>
 
               <div className="complaint-footer">
-                <div className="timestamps">
-                  <p className="submitted-time">
-                    <strong>Submitted:</strong> {new Date(complaint.createdAt).toLocaleString()}
-                  </p>
-                </div>
-                
-                {complaint.aiAnalysis && (
-                  <div className="ai-insight">
-                    <strong>💡 AI Analysis:</strong>
-                    <p>{complaint.aiAnalysis}</p>
-                  </div>
-                )}
+                <p className="submitted-time">
+                  <strong>Submitted:</strong>{" "}
+                  {complaint.createdAt
+                    ? complaint.createdAt.toLocaleString()
+                    : "Just now"}
+                </p>
               </div>
             </div>
           ))}
