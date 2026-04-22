@@ -1,5 +1,9 @@
 # 🚀 SmartCivic – AI-Based Smart Complaint & Public Issue Resolution System
 
+🌐 **Live Demo:** https://smartcivic-ai-based-smart-complaint.vercel.app/
+
+---
+
 ## 📌 Project Description
 
 SmartCivic is an AI-powered web application designed to help citizens report and track public issues efficiently. The platform enables users to raise complaints such as potholes, garbage issues, and streetlight failures with supporting images and location details.
@@ -71,7 +75,7 @@ These techniques help in:
 
 ```bash
 git clone https://github.com/Sanjana27904/SMARTCIVIC-AI-BASED-SMART-COMPLAINT-PUBLIC-ISSUE-RESOLUTION-SYSTEM.git
-cd your-repo-name
+cd SMARTCIVIC-AI-BASED-SMART-COMPLAINT-PUBLIC-ISSUE-RESOLUTION-SYSTEM
 ```
 
 ### Step 2: Install Dependencies
@@ -88,9 +92,7 @@ npm start
 
 ### Step 4: Open in Browser
 
-```
 http://localhost:3000
-```
 
 ---
 
