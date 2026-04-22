@@ -111,14 +111,6 @@ http://localhost:3000
 * Real-time notifications
 * Mobile application support
 * Advanced AI for priority detection
-
----
-
-## 👩‍💻 Author
-
-Sanjana
-Final Year Computer Science Engineering Student (2026)
-
 ---
 
 ## ⭐ Conclusion
